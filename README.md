@@ -1,21 +1,65 @@
-# 🛠️ CNC Pick & Place Demonstration
+# Screw and Bolts Recognition: Automated Screws & Bolts Sorting System
 
-A computer vision-based robotic pick-and-place system combining ROS2 and OpenCV for automated object detection and manipulation.
+A computer vision pipeline combined with ROS2 and a CNC pick-and-place machine that detects, classifies and sorts screws by material and size.
 
----
+![Type: University Project](https://img.shields.io/badge/Type-University%20Project-blue)
+![Status: Complete](https://img.shields.io/badge/Status-Complete-brightgreen)
+![Category: Robotics](https://img.shields.io/badge/Category-Robotics-red)
+![ROS2](https://img.shields.io/badge/ROS2-22314E?logo=ros&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
+![GRBL 1.1h](https://img.shields.io/badge/GRBL-1.1h-lightgrey)
 
+![Project poster: camera stream, image pre-processing, key parameter detection and pick and place, from a pile of mixed screws to sorted bins](project_poster.png)
+
+<a id="demo"></a>
 ## 📹 Demo Video
 
 [![Watch the video](https://img.youtube.com/vi/r9lemT6S0Cc/0.jpg)](https://youtu.be/EGnl93jBOss)
 
+[▶️ Demo video](documentation_media/cnc_pick_and_place.mp4) (pick-and-place clip stored in this repository)
+
+## 📚 Contents
+
+- [Demo video](#demo)
+- [Project Description](#project-description)
+- [How it works](#operation)
+- [Architecture and ROS2 package structure](#structure)
+- [Hardware and components](#hardware)
+- [Software pipeline](#software-pipeline)
+  - [Camera package](#camera-package)
+  - [Camera calibration package](#camera-calibration-package)
+  - [Back to camera package: the vision pipeline](#vision-pipeline)
+  - [CNC planning and pick-and-place](#cnc-planning)
+  - [CNC control package](#cnc-control-package)
+- [Project photos](#photos)
+- [Authors and contributions](#authors)
+
+<a id="project-description"></a>
+## 🎯 Project Description
+
+A computer vision pipeline combined with ROS2 and a CNC pick-and-place machine to automatically detect, classify and sort screws and bolts by material and size. Developed as the final project for the Signal, Image and Video Processing course at the University of Trento.
+
+It combines computer vision techniques with robotic control to create an automated pick-and-place system using a CNC machine.
+
+<a id="operation"></a>
+## ⚙️ How It Works
+
+1. A camera mounted on the CNC's Z-axis streams the workspace from above.
+2. The image is calibrated (fisheye undistortion), the static background is removed, and the frame is converted to grayscale, thresholded with Otsu's method and cleaned with morphological closing.
+3. Contours, minimum-area rectangles and the principal axis of each object are computed, then physical features are extracted: body diameter and length in millimetres, pickup point, orientation and thread "jagginess", which classifies each screw as **wood** or **metal**.
+4. The CNC motion coordinator moves the gripper over the object, rotates the wrist to the object's orientation, picks it up and places it into one of four bins:
+
+| Material | Body length ≤ 10 mm | Body length > 10 mm |
+| --- | --- | --- |
+| Metal screw | P1 | P2 |
+| Wood screw | P3 | P4 |
+
+Every step is described in detail, with code and images, in the [software pipeline](#software-pipeline) section below.
+
 ---
 
-## 📖 Project Overview
-
-This project was developed as the final assignment for the Signal, Image and Video Processing course at the University of Trento. It combines computer vision techniques with robotic control to create an automated pick-and-place system using a CNC machine.
-
----
-
+<a id="structure"></a>
 ## 🏗️ Architecture
 
 The system leverages two primary frameworks:
@@ -87,6 +131,7 @@ Utility packages providing:
 
 ---
 
+<a id="hardware"></a>
 ## Hardware components
 The hardware setup is straightforward. At its core, we have a 3-axis CNC machine that serves as the movement platform. Mounted on the Z-axis is a camera that captures the workspace from above, providing the visual input for our computer vision system. An Arduino board acts as the interface between the high-level control and the physical actuators, managing both the servo motors for the gripper and the lighting system that ensures consistent image quality. All of this is orchestrated by a computer running the ROS2 nodes and executing the computer vision algorithms in real-time. 
 
@@ -94,6 +139,7 @@ The hardware setup is straightforward. At its core, we have a 3-axis CNC machine
 
 ---
 
+<a id="software-pipeline"></a>
 ## Software Pipeline
 In this section, we'll dive into the vision processing pipeline that powers the system. The Camera Package contains the core nodes responsible for image acquisition, processing, and object detection. These nodes communicate seamlessly through ROS2 topics, creating a distributed yet cohesive system. We'll also touch on the CNC control mechanisms for those interested in the mechanical side of the operation.
 
@@ -102,6 +148,7 @@ Below is the rqt_graph visualization showing how all the nodes interact within t
 
 ---
 
+<a id="camera-package"></a>
 ## Camera package
 
 ### Camera Node - Linux Native
@@ -121,6 +168,7 @@ From this point, the image processing pipeline begins with ( `first_camera_node_
 
 --- 
 
+<a id="camera-calibration-package"></a>
 ## Camera calibration package: 
 From this point we change package for a moment because we need to calibrate the camera in order to be able to compute real world coordinates from pixel coordinates. 
 
@@ -223,6 +271,7 @@ if not ret:
 ![Camera calibration process](documentation_media/collage_camera_calibration.png)
 
 --- 
+<a id="vision-pipeline"></a>
 ## Back to camera package
 
 #### Calibrated Camera Node
@@ -960,6 +1009,7 @@ Also a web-based GUI using Flask and to visualize real-time outputs from each pr
 ![Full Stack Pipeline](documentation_media/full_pipeline_yet.png)
 
 ---
+<a id="cnc-planning"></a>
 ## CNC Planning and Pick-and-Place
 ---
 
@@ -1009,6 +1059,7 @@ ros2 service call /set_light_color services_pkg/srv/SetLightColor \
 
 ---
 
+<a id="cnc-control-package"></a>
 ## CNC Control Package
 
 This package provides the interface layer between ROS2 and GRBL-based CNC controllers, enabling high-level motion planning nodes to execute precise multi-axis movements through standard G-code commands. GRBL is a widely-adopted open-source firmware that runs on Arduino-compatible microcontrollers and provides a high-level abstraction for numerical control machines including CNC mills, laser cutters, and 3D printers. It interprets G-code commands (such as `G0 X10 Y10 F2000` for rapid positioning or `G1 X50 Y50 F500` for linear interpolation) and generates the low-level step and direction pulses required to drive stepper motors with precise timing and acceleration control. This package bridges the ROS2 ecosystem with GRBL's serial command interface, allowing robotic manipulation systems to leverage industrial-grade motion control capabilities for pick-and-place operations, tool path execution, and coordinated multi-axis movements.
@@ -1159,3 +1210,25 @@ target_z = current_z + gripper_offset_z
 This transformation accounts for the physical offset between the camera and gripper, and handles the 90° rotation between camera and CNC coordinate frames.
 
 This node represents the culmination of the entire system architecture, transforming raw camera pixels into precise robotic manipulation through a sophisticated pipeline of computer vision, motion planning, and hardware control, demonstrating a complete autonomous sorting solution suitable for industrial screw classification and handling applications.
+
+---
+
+<a id="photos"></a>
+## 🖼️ Project Photos
+
+![Ring of LEDs mounted around the camera on the CNC Z-axis, above loose screws](documentation_media/camera_lights.jpg)
+
+*The camera with its ring of LEDs, the lighting system controlled by the Arduino for consistent image quality.*
+
+![First version of the 3D-printed gripper with its servo and two rod fingers](documentation_media/gripper_version1.jpg)
+
+*The first version of the gripper.*
+
+![The CNC with the camera and gripper above the workspace and the sorting boxes](documentation_media/automated.png)
+
+*The complete setup: CNC, camera, lights, gripper and destination boxes.*
+
+<a id="authors"></a>
+## 👤 Authors and Contributions
+
+- **Luca Hardonk** designed, built and programmed the system: the ROS2 packages, the computer vision pipeline, camera calibration, Arduino and CNC control, and the pick-and-place coordinator.
