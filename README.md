@@ -15,9 +15,8 @@ A computer vision pipeline combined with ROS2 and a CNC pick-and-place machine t
 <a id="demo"></a>
 ## 📹 Demo Video
 
-[![Watch the video](https://img.youtube.com/vi/r9lemT6S0Cc/0.jpg)](https://youtu.be/EGnl93jBOss)
+[![▶️ Demo video](https://img.youtube.com/vi/r9lemT6S0Cc/0.jpg)](https://youtu.be/EGnl93jBOss)
 
-[▶️ Demo video](documentation_media/cnc_pick_and_place.mp4) (pick-and-place clip stored in this repository)
 
 ## 📚 Contents
 
